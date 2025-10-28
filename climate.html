@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weather Now 🌤️</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #87cefa, #f0f8ff);
+            text-align: center;
+            padding: 2rem;
+            color: #333;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: auto;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+
+        input {
+            width: 70%;
+            padding: 0.5rem;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 0.5rem 1rem;
+            background-color: #0078d7;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #005fa3;
+        }
+
+        .weather {
+            margin-top: 1.5rem;
+        }
+
+        .error {
+            color: red;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Weather Now 🌤️</h1>
+    <p>Type your city name below and get the latest weather instantly!</p>
+
+    <div class="container">
+        <input type="text" id="cityInput" placeholder="Enter city name..." />
+        <button onclick="getWeather()">Search</button>
+        <div id="result" class="weather"></div>
+        <div id="error" class="error"></div>
+    </div>
+    <footer>
+        <p>🌎 Powered by </p>
+        <p>Created by <strong>Your Name</strong> — Stay weather-ready!</p>
+    </footer>
+    <script>
+        async function getWeather() {
+            const city = document.getElementById("cityInput").value.trim();
+            const resultDiv = document.getElementById("result");
+            const errorDiv = document.getElementById("error");
+            resultDiv.innerHTML = "";
+            errorDiv.innerHTML = "";
+
+            if (!city) {
+                errorDiv.textContent = "Please enter a city name.";
+                return;
+            }
+
+            try {
+                // Step 1: Get coordinates
+                const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}`);
+                const geoData = await geoRes.json();
+
+                if (!geoData.results || geoData.results.length === 0) {
+                    errorDiv.textContent = "City not found. Please try again.";
+                    return;
+                }
+
+                const { latitude, longitude, name, country } = geoData.results[0];
+
+                // Step 2: Get weather
+                const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`);
+                const weatherData = await weatherRes.json();
+
+                const weather = weatherData.current_weather;
+                const weatherIcon = getWeatherIcon(weather.weathercode);
+
+                resultDiv.innerHTML = `
+          <h2>${name}, ${country}</h2>
+          <p style="font-size:2rem;">${weatherIcon} ${weather.temperature}°C</p>
+          <p>${getWeatherDescription(weather.weathercode)}</p>
+          <p>Wind: ${weather.windspeed} km/h</p>
+        `;
+            } catch (error) {
+                console.error(error);
+                errorDiv.textContent = "Network error. Please try again later.";
+            }
+        }
+
+        function getWeatherIcon(code) {
+            if (code === 0) return "☀️";
+            if ([1, 2].includes(code)) return "🌤️";
+            if (code === 3) return "☁️";
+            if ([45, 48].includes(code)) return "🌫️";
+            if ([51, 53, 55, 61, 63, 65].includes(code)) return "🌧️";
+            if ([71, 73, 75, 77].includes(code)) return "❄️";
+            if ([95, 96, 99].includes(code)) return "⛈️";
+            return "🌍";
+        }
+
+        function getWeatherDescription(code) {
+            const map = {
+                0: "Clear sky",
+                1: "Mainly clear",
+                2: "Partly cloudy",
+                3: "Overcast",
+                45: "Fog",
+                48: "Depositing rime fog",
+                51: "Light drizzle",
+                53: "Moderate drizzle",
+                55: "Dense drizzle",
+                61: "Slight rain",
+                63: "Moderate rain",
+                65: "Heavy rain",
+                71: "Slight snow fall",
+                73: "Moderate snow fall",
+                75: "Heavy snow fall",
+                77: "Snow grains",
+                95: "Thunderstorm",
+                96: "Thunderstorm with slight hail",
+                99: "Thunderstorm with heavy hail"
+            };
+            return map[code] || "Unknown weather condition";
+        }
+    </script>
+</body>
+
+</html>
